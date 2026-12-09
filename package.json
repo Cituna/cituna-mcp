@@ -34,10 +34,10 @@
   "homepage": "https://cituna.com/mcp",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cituna/cituna-mcp.git"
+    "url": "git+https://github.com/Cituna/cituna-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/cituna/cituna-mcp/issues"
+    "url": "https://github.com/Cituna/cituna-mcp/issues"
   },
   "type": "module",
   "bin": {

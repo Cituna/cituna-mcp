@@ -3,7 +3,7 @@
   "name": "com.cituna/cituna-mcp",
   "description": "AI visibility MCP server: how 7 AI engines cite your brand daily, with Google Search Console.",
   "repository": {
-    "url": "https://github.com/cituna/cituna-mcp",
+    "url": "https://github.com/Cituna/cituna-mcp",
     "source": "github"
   },
   "version": "1.10.2",
