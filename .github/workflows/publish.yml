@@ -1,0 +1,98 @@
+# Runs in the PUBLIC mirror (github.com/Cituna/cituna-mcp), not in the monorepo,
+# as .github/workflows/publish.yml. Edit it here, then copy it there by hand: the
+# release mirror never writes workflow files (its token lacks the workflow scope)
+# and warns when the two copies differ.
+#
+# npm trusted publishing (OIDC) needs package.json repository.url to match the repo
+# that runs the publish, and ours names this public mirror. Publishing here also
+# gets npm provenance, which a private repo cannot. No npm token is stored anywhere.
+name: publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
+      MCP_PUBLISHER_VERSION: v1.8.23
+    steps:
+      - uses: actions/checkout@v5
+
+      # Node 24 ships npm 11.5.1 or later, the minimum for trusted publishing.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Check tag matches package version
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          echo "package.json=$PKG tag=$GITHUB_REF_NAME npm=$(npm -v)"
+          [ "v$PKG" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME != package.json $PKG"; exit 1; }
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.js || { echo "::error::build produced no dist/index.js"; exit 1; }
+
+      # Skips a version npm already has, so re-pushing a tag is harmless. The npm
+      # page keeps the npm README; this repo's README.md is the mirror's own.
+      - name: Publish to npm
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "cituna-mcp@$VERSION" version >/dev/null 2>&1; then
+            echo "cituna-mcp@$VERSION is already on npm, skipping"
+          else
+            cp .github/npm-README.md README.md
+            npm publish --access public
+          fi
+
+      # Optional: runs only when the MCP_PRIVATE_KEY secret (the hex Ed25519 key behind
+      # the cituna.com DNS record) is set on this repo.
+      - uses: sigstore/cosign-installer@v3
+        if: env.MCP_PRIVATE_KEY != ''
+
+      - name: Publish to the MCP Registry
+        if: env.MCP_PRIVATE_KEY != ''
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          NAME=$(node -p "require('./server.json').name")
+          if curl -fsS -o /dev/null "https://registry.modelcontextprotocol.io/v0/servers/${NAME/\//%2F}/versions/$VERSION"; then
+            echo "$NAME $VERSION is already in the MCP Registry, skipping"
+            exit 0
+          fi
+          # The registry checks the npm package, which can take a few minutes to appear.
+          for i in $(seq 1 40); do
+            npm view "cituna-mcp@$VERSION" version >/dev/null 2>&1 && break
+            sleep 15
+          done
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob "$archive" \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+          ./mcp-publisher login dns --domain cituna.com --private-key "$MCP_PRIVATE_KEY"
+          ./mcp-publisher publish
