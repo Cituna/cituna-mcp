@@ -36,7 +36,7 @@ await test("the server instructions carry the ground rule", () => {
 // Directory review case N1 to N3: with no such text the host checked the account, then offered to do it.
 // The portal's scan flagged a version phrased as orders to the host ("never offer"), so this states facts.
 await test("the server instructions state that billing, CMS publishing and email are out of scope", () => {
-  const refusal = INSTRUCTIONS.slice(0, INSTRUCTIONS.indexOf("START HERE"));
+  const refusal = INSTRUCTIONS.slice(0, INSTRUCTIONS.indexOf("Account state"));
   assert.match(refusal, /No tool exists for these, so a tool call cannot help/);
   assert.doesNotMatch(refusal, /never offer|do not offer|not even whoami/i);
   // OpenAI's commerce rules bar sending users to a page that starts an upgrade.
@@ -111,6 +111,60 @@ await test("engine answers lead with the third-party notice and keep every field
   assert.equal(out.contentNotice, THIRD_PARTY_NOTE);
   assert.deepEqual(out.answers, answers);
   assert.equal(out.found, true);
+});
+
+// OpenAI's plugin rules, 5.1: say why a plan blocks a call, never show a price or promote an
+// upgrade. A price in the server instructions held 11 tool updates in December 2026.
+await test("the instructions and tool descriptions name no price and link to no plan page", () => {
+  for (const text of [INSTRUCTIONS, ...TOOLS.map((t) => t.description)]) {
+    assert.doesNotMatch(text, /[$€£]\s?\d|\/pricing|\bprice to\b|\bupgrade (?:to|at)\b|cituna\.com|\d+-day trial/i);
+  }
+});
+
+// The Claude directory's scan refused the listing on 2026-12-14 for text that orders calls the
+// request does not need ("START HERE ... run this once", "use this first"). Describe, never order.
+await test("the instructions and every tool and parameter description describe tools rather than order calls", () => {
+  const texts: string[] = [INSTRUCTIONS];
+  const walk = (schema: any) => {
+    if (!schema || typeof schema !== "object") return;
+    if (typeof schema.description === "string") texts.push(schema.description);
+    for (const v of Object.values(schema.properties ?? {})) walk(v);
+    if (schema.items) walk(schema.items);
+  };
+  for (const t of TOOLS) { texts.push(t.description); walk(t.inputSchema); }
+  for (const text of texts) {
+    assert.doesNotMatch(text, /start here|always (call|run|use)|(use|call|run) (this|it) first|call \w+ first|before (the first|any|every) (substantive )?answer|on every (request|call|turn)|do not wait to be asked|run the numbered recipe|(straight|right|immediately) after/i);
+  }
+});
+
+// The API's own 402 bodies, as it writes them, and what the chat is told.
+for (const [body, want] of [
+  [{ error: "Your free trial has ended, so the MCP and API are paused. Resume for $49 a month at https://cituna.com/pricing and everything comes back. Nothing was deleted.", code: "trial_ended", reason: "trial_ended", upgrade: "/pricing", resume: { plan: "solo", name: "Starter", price: 49 } },
+    "Your free trial has ended, so the MCP and API are paused. Nothing was deleted."],
+  [{ error: "Your 7-day free trial has ended. Choose a plan to keep scanning, tracking and fixing across all 7 AI engines.", reason: "trial_ended" }, "Your 7-day free trial has ended."],
+  [{ error: "Start your 7-day free trial to scan, track and fix across all 7 AI engines. No card needed.", reason: "no_plan" }, "This Cituna account has no active plan, so this is not available."],
+  [{ error: "Your plan was cancelled, so this is paused. Pick a plan whenever you want it running again.", reason: "subscription_ended" }, "Your plan was cancelled, so this is paused."],
+  [{ error: "We could not take payment for your plan, so your workspace is paused. Update your card to continue.", reason: "payment_failed" }, "We could not take payment for your plan, so your workspace is paused. Update your card to continue."],
+  [{ error: "You've used this month's MCP call allowance on the Starter plan. Everything you track is still scanned daily.", code: "limit_reached" }, "You've used this month's MCP call allowance on the Starter plan. Everything you track is still scanned daily."],
+  [{ error: "You're tracking the maximum 1 brand on your plan. Upgrade or remove a brand to add another.", code: "limit_reached" }, "You're tracking the maximum 1 brand on your plan. Remove a brand to add another."],
+  [{ error: "Your plan tracks 50 prompts across all brands and 40 are in use on your other brands (room for 10 here). Turn some off elsewhere, or upgrade, to track more.", code: "limit_reached" }, "Your plan tracks 50 prompts across all brands and 40 are in use on your other brands (room for 10 here). Turn some off elsewhere to track more."],
+  [{ error: "Premium plan required", requires: ["agency", "studio", "studio_plus", "scale"], upgrade: "/pricing" }, "This account's plan does not include this. It is part of Pro, Agency, Agency Plus and Max."],
+  [{ error: "Choose a plan to keep tracking and updating your outreach targets.", code: "trial_required" }, "This is not available on this account's current plan."],
+  [{}, "This is not available on this account's current plan."],
+] as const) {
+  await test(`a plan refusal says why and sells nothing: ${JSON.stringify(want.slice(0, 52))}`, async () => {
+    reply = { status: 402, body };
+    const r = await call("list_brands", {});
+    assert.equal(r.isError, true);
+    assert.equal(r.text, want);
+  });
+}
+
+await test("whoami reports the plan without what resuming costs", async () => {
+  reply = { status: 200, body: { user: { email: "a@acme.com", workspaceId: "w1" }, plan: { plan: "free", displayName: "Starter", access: "trial", trialDaysLeft: 4, resume: { plan: "solo", name: "Starter", price: 49 }, trialEligible: false } } };
+  const r = await call("whoami", {});
+  assert.equal(r.isError, false, r.text);
+  assert.deepEqual(JSON.parse(r.text).plan, { plan: "free", displayName: "Starter", access: "trial", trialDaysLeft: 4 });
 });
 
 await test("a backend 500 keeps its status and hides a driver message", async () => {

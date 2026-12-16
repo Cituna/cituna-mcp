@@ -87,7 +87,7 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024;
 // Shown when a client ignores the WWW-Authenticate header (or a human curls the
 // endpoint). A client that honours it never renders this — it opens the browser.
 const NO_CREDENTIALS_MESSAGE =
-  "Not signed in to Cituna. Reconnect this server in your MCP client and approve access in the browser, or send a personal API key as `Authorization: Bearer cituna_sk_…` (app → Integrations → \"Claude / MCP access\"). No account yet: start at https://cituna.com/signup (the MCP reads and writes on every plan and the 3-day trial).";
+  "Not signed in to Cituna. Reconnect this server in your MCP client and approve access in the browser, or send a personal API key as `Authorization: Bearer cituna_sk_…` (app → Integrations → \"Claude / MCP access\"). No account yet: create one at https://cituna.com/signup.";
 const INVALID_CREDENTIALS_MESSAGE =
   "Your Cituna access has expired or was revoked. Reconnect this server in your MCP client and approve access in the browser, or create a new personal API key (app → Integrations → \"Claude / MCP access\").";
 const READ_ONLY_MESSAGE =
@@ -152,6 +152,17 @@ function extractCredential(req: IncomingMessage): string {
   if (m && m[1]) return m[1].trim();
   const key = req.headers["x-api-key"];
   return String(Array.isArray(key) ? key[0] : key || "").trim();
+}
+
+const DOCS_URL = "https://cituna.com/mcp";
+
+/** A person who opened the connector address in a browser tab. Judged by Sec-Fetch, which
+ *  page scripts cannot set, and not by Accept: some HTTP libraries send text/html by
+ *  default, and a client must always get the 401 that starts its sign-in. */
+function isBrowserVisit(req: IncomingMessage): boolean {
+  return req.method === "GET"
+    && req.headers["sec-fetch-mode"] === "navigate" && req.headers["sec-fetch-dest"] === "document"
+    && !extractCredential(req);
 }
 
 // The two credentials this endpoint accepts, by their documented prefixes. A
@@ -455,7 +466,7 @@ const httpServer = createHttpServer((req, res) => {
       scopes_supported: ["cituna:read", "cituna:write"],
       bearer_methods_supported: ["header"],
       resource_name: "Cituna",
-      resource_documentation: "https://cituna.com/mcp",
+      resource_documentation: DOCS_URL,
     });
     return;
   }
@@ -514,8 +525,15 @@ const httpServer = createHttpServer((req, res) => {
     return;
   }
 
-  // A human who pastes the connector URL into a browser lands here. Tell them
-  // what this is rather than showing a 404 that reads as "the URL is wrong".
+  // The address is shown all over our site to copy, so people open it too. Raw JSON
+  // reads as "this is broken"; the setup page tells them what to do with it.
+  if ((url.pathname === "/" || url.pathname === MCP_PATH) && isBrowserVisit(req)) {
+    res.writeHead(302, { Location: DOCS_URL, "Cache-Control": "no-store" });
+    res.end();
+    return;
+  }
+
+  // Anything else that asks for the root: say what this is rather than a 404.
   if (url.pathname === "/" && req.method === "GET") {
     sendJson(res, 200, {
       service: "cituna-mcp",
@@ -525,7 +543,7 @@ const httpServer = createHttpServer((req, res) => {
       authorization_servers: [ISSUER],
       protected_resource_metadata: `${PUBLIC_URL}${PRM_PATH}`,
       mcp_config: `${PUBLIC_URL}${MCP_CONFIG_PATH}`,
-      docs: "https://cituna.com/mcp",
+      docs: DOCS_URL,
       message: `This is an MCP endpoint, not a website. Add ${PUBLIC_URL}${MCP_PATH} as a connector in your MCP client — sign in with OAuth, or connect with a personal API key (Authorization: Bearer cituna_sk_… or X-API-Key).`,
     });
     return;

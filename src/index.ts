@@ -42,7 +42,7 @@ const createServer = () =>
     // For npm-first users this error IS the onboarding: it must route people
     // with no account at all (sign up), not only people who lost their key.
     noCredentialsMessage:
-      "No API key configured. Existing account: in the app, Integrations → \"Claude / MCP access\" → Generate token, then set CITUNA_API_KEY (cituna_sk_…). No account yet: start at https://cituna.com/signup (the MCP reads and writes on every plan and the 3-day trial).",
+      "No API key configured. Existing account: in the app, Integrations → \"Claude / MCP access\" → Generate token, then set CITUNA_API_KEY (cituna_sk_…). No account yet: start at https://cituna.com/signup (the MCP reads and writes on every plan and the 7-day free trial, no card).",
   });
 
 // v1 still answered requests in flight when stdin reached EOF (`printf … | cituna-mcp`);

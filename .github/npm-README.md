@@ -33,7 +33,7 @@ Product page and full docs: **[cituna.com/mcp](https://cituna.com/mcp)**.
 | Also joins | Google Search Console (read-only), AutoSEO articles, your fix queue |
 | Tools | 31 in all: 22 read tools and 9 write tools |
 | Built-in workflows | 5 MCP prompts (diagnosis, AEO gap, competitor teardown, weekly review, fix ranking) |
-| Plans | Read and write tools on every paid plan, from Lite ($19.99/mo), and on the 3-day free trial (no Search Console there). `list_keywords` needs Pro ($119/mo) or Max ($399/mo) |
+| Plans | Read and write tools on every paid plan, from Lite ($19.99/mo), and on the 7-day free trial, no card needed (no Search Console there). `list_keywords` needs Pro ($119/mo) or Max ($399/mo) |
 | Registry name | `com.cituna/cituna-mcp` on the official MCP Registry |
 | Works in | claude.ai, Claude Desktop, Claude Code, ChatGPT, Cursor, VS Code, Windsurf, Codex CLI and any MCP client |
 | License | MIT for this server; Cituna itself is a paid service |
@@ -105,7 +105,7 @@ Once connected, ask in plain English. The server tells your agent which tools an
 
 ## Quick start
 
-**You need** a Cituna account on any paid plan (Lite or higher), with at least one tracked brand. The 3-day free trial includes MCP access too, reads and writes, except the Search Console tools, `list_keywords` and `enrich_article`. A brand-new workspace has nothing to read yet, so add your brand in the app first ([cituna.com](https://cituna.com)).
+**You need** a Cituna account on any paid plan (Lite or higher), with at least one tracked brand. The 7-day free trial (no card) includes MCP access too, reads and writes, except the Search Console tools, `list_keywords` and `enrich_article`. A trial that ends without a plan pauses the MCP: every call says so until a plan starts. A brand-new workspace has nothing to read yet, so add your brand in the app first ([cituna.com](https://cituna.com)).
 
 There are two ways to connect, and both expose exactly the same tools:
 
@@ -182,7 +182,7 @@ Run `/mcp` to confirm it is connected, then ask *"what changed in my AI visibili
 
 ChatGPT connects to the same hosted URL. Yes, you can ask ChatGPT how ChatGPT cites you.
 
-1. In ChatGPT on the web, open **Plugins**, click **+**, then **Add custom MCP server**. Custom servers come with Business, Enterprise and Edu; on Business only admins and owners can add one. ChatGPT Pro connects them for reading only.
+1. In ChatGPT on the web, open **Plugins**, click **+**, then **Add custom MCP server**. OpenAI documents custom servers for Business, Enterprise and Edu; on Business only admins and owners can add one. Its pricing page also shows a Developer mode (beta) for Plus and Pro.
 2. Name it Cituna, paste `https://mcp.cituna.com/mcp` under **Connection** and choose **OAuth**.
 3. Tick **I understand and want to continue**, then click **Create as a plugin**.
 4. Install the plugin, sign in to Cituna and approve with **Also allow changes** ticked if you want writes. Then type **@** in a new chat and pick Cituna.
@@ -338,7 +338,7 @@ Keys do not expire on their own, are not your password, and can be revoked in th
 
 ## Tools
 
-31 tools: 22 read tools and 9 write tools. Every tool works on every paid plan, from **Lite**, with one exception, `list_keywords`, which reads the keyword dataset that is part of **Pro**. The 3-day trial gets the same tools except the Search Console tools, `list_keywords` and `enrich_article`. A connection approved without **Also allow changes** cannot call the nine write tools on any plan. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so a client can auto-approve reads and ask before a write; `set_prompts`, `update_article` and `enrich_article` are marked destructive because they can delete or overwrite.
+31 tools: 22 read tools and 9 write tools. Every tool works on every paid plan, from **Lite**, with one exception, `list_keywords`, which reads the keyword dataset that is part of **Pro**. The 7-day trial gets the same tools except the Search Console tools, `list_keywords` and `enrich_article`. A connection approved without **Also allow changes** cannot call the nine write tools on any plan. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so a client can auto-approve reads and ask before a write; `set_prompts`, `update_article` and `enrich_article` are marked destructive because they can delete or overwrite.
 
 ### Start here
 
@@ -403,7 +403,7 @@ Keys do not expire on their own, are not your password, and can be revoked in th
 
 ## Plans and access
 
-The MCP server comes with every paid Cituna plan, with reads and writes on all of them. There is no separate add-on. The 3-day free trial gets it too, with 300 MCP calls and every tool except the Search Console tools, `list_keywords` and `enrich_article`. An ended trial with no plan cannot call it.
+The MCP server comes with every paid Cituna plan, with reads and writes on all of them. There is no separate add-on. The 7-day free trial gets it too, no card needed, with every tool except the Search Console tools, `list_keywords` and `enrich_article`. A trial that ends without a plan is paused: every call says so until a plan starts.
 
 | | Lite ($19.99/mo) | Starter ($49/mo) | Pro ($119/mo) | Max ($399/mo) |
 |---|---|---|---|---|
@@ -418,7 +418,7 @@ The MCP server comes with every paid Cituna plan, with reads and writes on all o
 
 How the gates behave:
 
-- **Every plan can write.** The nine write tools work on Lite, Starter, Pro, Max and the 3-day trial (`enrich_article` needs a paid plan). Each write draws on your plan's own allowances: re-scans, articles and the prompt pool.
+- **Every plan can write.** The nine write tools work on every plan and the 7-day trial (`enrich_article` needs a paid plan). Each write draws on your plan's own allowances: re-scans, articles and the prompt pool.
 - **Writes need the scope.** If you untick **Also allow changes** on the consent screen, the connection is read-only on any plan. To add writes later, disconnect it under **Integrations** and connect again with the box ticked.
 - **The monthly MCP-call allowance** counts every call. A used-up allowance comes back as a plan-limit message (HTTP 402); upgrade or wait for the period to reset. HTTP 429 is a separate burst limit: wait the seconds it names and retry.
 - **`run_scan` spends a scan** from the monthly allowance, and scanning a domain you do not track adds it as a brand against your plan's brand cap. Everything else reads data Cituna already collected.
@@ -560,7 +560,7 @@ Endpoints on the remote server:
 | `API key invalid, revoked, or the account no longer has access` | Keys never expire on their own: the key was revoked or mistyped, or the account lost access. Mint a new key. If the key is current, check `CITUNA_API_URL` has no trailing path and is not an origin that redirects: a cross-origin redirect strips the `Authorization` header. |
 | `This connection to Cituna was approved read-only` (HTTP 403) | The connection was approved without **Also allow changes**. Disconnect it under Integrations and connect again with the box ticked. |
 | `not included in the free trial` | The Search Console tools and `enrich_article` need a paid plan, from Lite. Pick one at [cituna.com/pricing](https://cituna.com/pricing). |
-| `requires a paid plan (Lite/Starter/Pro/Max)` | An ended trial or plan has no MCP access. Pick a plan at [cituna.com/pricing](https://cituna.com/pricing). |
+| `free trial has ended`, `plan was cancelled` or `no active plan` | An ended trial or plan has no MCP access. Pick a plan at [cituna.com/pricing](https://cituna.com/pricing). |
 | `{ "configured": false, ... }` from a `gsc_*` tool | Search Console is not connected, or no connected account holds a property for that domain. Follow the message, then check `gsc_status`. |
 | `Rate limited (HTTP 429)` | The burst ceiling, not your monthly allowance. Wait the seconds it names and retry. A used-up monthly allowance is a plan-limit message (HTTP 402). |
 | `invalid_target` during sign-in | The client asked for a token for a server that is not Cituna's. Self-hosting on your own domain: add its origin to `OAUTH_ALLOWED_RESOURCES` on the API. |
@@ -577,13 +577,13 @@ A Model Context Protocol server that connects your Cituna workspace to an AI age
 Seven, all checked daily: ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode. Lite checks five of them, without Claude and Grok. Google AI Overviews and Google AI Mode are tracked separately because they give different answers to the same query. Microsoft Copilot is not tracked.
 
 **Does it work with ChatGPT?**
-Yes. Add a custom MCP server with the hosted URL and choose OAuth (steps [above](#chatgpt)). Custom servers come with ChatGPT Business, Enterprise and Edu, on the web; ChatGPT Pro connects them for reading only.
+Yes. Add a custom MCP server with the hosted URL and choose OAuth (steps [above](#chatgpt)). OpenAI documents custom servers for ChatGPT Business, Enterprise and Edu, on the web. Its pricing page also shows a Developer mode (beta) for Plus and Pro.
 
 **Do I need to install anything?**
 No. The hosted connector is a URL and a browser sign-in. Node 20 or later is only needed for the optional npm package.
 
 **Is there a free plan?**
-No free plan. The server comes with every paid plan from Lite ($19.99/mo) and with the 3-day free trial, with reads and writes on all of them. The trial leaves out the Search Console tools, `list_keywords` and `enrich_article`.
+No free plan. The server comes with every paid plan from Lite ($19.99/mo) and with the 7-day free trial (no card), with reads and writes on all of them. The trial leaves out the Search Console tools, `list_keywords` and `enrich_article`.
 
 **Can the agent change my data?**
 Only if you ticked **Also allow changes** when you approved it, and only through the nine write tools listed above. That works on every plan, and each write draws on your plan's allowances. Clients that respect MCP annotations ask before each write, and ChatGPT always does.

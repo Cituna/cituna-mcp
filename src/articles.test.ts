@@ -292,10 +292,11 @@ try {
     const out = await call("enrich_article", { id: "a1" });
     assert.equal(out.refreshed, false);
     assert.equal(out.reason, "quota");
+    assert.equal(out.message, "Your monthly generation allowance is used up. Article refreshes resume next month.");
     answer = () => ({ status: 402, body: { error: "That's a paid feature, and it is not included in the free trial. Upgrade to use it.", reason: "trial_locked", requires: [], upgrade: "/pricing" } });
     const text = await failText("enrich_article", { id: "a1" });
     assert.match(text, /not included in the free trial/);
-    assert.match(text, /cituna\.com\/pricing/);
+    assert.doesNotMatch(text, /upgrade|pricing/i);
   });
 
   await test("a failed delivery is an error, and internal detail never leaks", async () => {

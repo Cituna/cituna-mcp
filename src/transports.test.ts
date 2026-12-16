@@ -24,7 +24,7 @@
 
 import assert from "node:assert/strict";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { createServer } from "node:http";
+import { createServer, get as httpGet, type IncomingHttpHeaders } from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
@@ -248,6 +248,42 @@ await test("GET / explains itself instead of 404-ing a human", async () => {
   // The root doc must point at the config schema so a directory can find the
   // key path without probing the OAuth metadata first.
   assert.match(String(j.mcp_config), /\/\.well-known\/mcp-config$/);
+});
+
+// node:http, because fetch() sets Sec-Fetch-Mode itself, as it does in a page.
+const plainGet = (path: string, headers: Record<string, string>) =>
+  new Promise<{ status?: number; headers: IncomingHttpHeaders }>((ok, fail) => {
+    httpGet(`${BASE}${path}`, { headers }, (r) => { r.resume(); ok({ status: r.statusCode, headers: r.headers }); }).on("error", fail);
+  });
+const BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";
+const BROWSER_TAB = { accept: BROWSER_ACCEPT, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
+
+await test("a person opening the address in a browser is sent to the setup page", async () => {
+  for (const path of ["/mcp", "/"]) {
+    const r = await plainGet(path, BROWSER_TAB);
+    assert.equal(r.status, 302, path);
+    assert.equal(r.headers.location, "https://cituna.com/mcp");
+    assert.equal(r.headers["cache-control"], "no-store");
+  }
+});
+
+await test("an app's GET /mcp is never redirected, whatever it accepts: it keeps the sign-in challenge", async () => {
+  const cases: Record<string, string>[] = [
+    {},
+    { accept: "*/*" },
+    { accept: "text/event-stream" },
+    { accept: "application/json, text/event-stream" },
+    // Java's HttpURLConnection default.
+    { accept: "text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2" },
+    // A client running inside a web page.
+    { accept: BROWSER_ACCEPT, "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" },
+    { ...BROWSER_TAB, authorization: "Bearer cituna_sk_definitely_not_real" },
+  ];
+  for (const headers of cases) {
+    const r = await plainGet("/mcp", headers);
+    assert.equal(r.status, 401, JSON.stringify(headers));
+    assert.match(String(r.headers["www-authenticate"]), /resource_metadata=/);
+  }
 });
 
 await test("GET /.well-known/mcp-config advertises the API-key path (not just OAuth)", async () => {
