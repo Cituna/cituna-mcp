@@ -1,7 +1,7 @@
 {
   "name": "cituna",
   "displayName": "Cituna",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Track AI answers and citations, manage prompts, analyze Google Search Console, and run a weekly evidence-led plan for content and citations with your Cituna account.",
   "author": {
     "name": "Eternum Capital FZE LLC",
@@ -26,5 +26,5 @@
     "geo",
     "autopilot"
   ],
-  "icon": "./assets/cituna-icon.png"
+  "icon": "./.claude-plugin/icon.png"
 }
