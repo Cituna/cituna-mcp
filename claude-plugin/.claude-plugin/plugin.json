@@ -1,0 +1,30 @@
+{
+  "name": "cituna",
+  "displayName": "Cituna",
+  "version": "0.2.3",
+  "description": "Track AI answers and citations, manage prompts, analyze Google Search Console, and run a weekly evidence-led plan for content and citations with your Cituna account.",
+  "author": {
+    "name": "Eternum Capital FZE LLC",
+    "url": "https://cituna.com",
+    "email": "support@cituna.com"
+  },
+  "homepage": "https://cituna.com",
+  "documentationUrl": "https://cituna.com/mcp",
+  "supportUrl": "https://cituna.com/about",
+  "privacyPolicyUrl": "https://cituna.com/privacy",
+  "termsOfServiceUrl": "https://cituna.com/terms",
+  "repository": "https://github.com/Cituna/cituna-mcp",
+  "license": "MIT",
+  "keywords": [
+    "cituna",
+    "ai-visibility",
+    "citations",
+    "prompt-tracking",
+    "google-search-console",
+    "seo",
+    "aeo",
+    "geo",
+    "autopilot"
+  ],
+  "icon": "./assets/cituna-icon.png"
+}

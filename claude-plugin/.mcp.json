@@ -1,0 +1,6 @@
+{
+  "cituna": {
+    "type": "http",
+    "url": "https://mcp.cituna.com/mcp"
+  }
+}
