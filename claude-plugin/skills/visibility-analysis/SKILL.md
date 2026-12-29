@@ -53,15 +53,22 @@ known quota effects. Accept the URL/domain and up to eight explicit competitor
 domains supported by its schema. A scan can add an untracked brand. Respect
 backend plan and write-scope checks.
 
-An untracked domain without competitors can return a recent shared measurement
-instead of a new run. MCP v1.7.2 trims the scan response and does not reliably
-expose its measurement date, replay status or quota effect. Never invent those
-fields or label every successful response fresh. Compare `list_audits` before
-and after the requested run and use a returned scan ID/date when available.
-If there is no new history entry, state that freshness could not be confirmed;
-this alone does not prove a replay. Use account usage only when returned and
-avoid attributing concurrent usage changes to this scan. Do not automatically
-repeat a scan to resolve an uncertain result.
+Know what the run will use before calling it. Running a tracked brand's scheduled
+scan early is free: its first scan, or when the last one is at least a day old (a
+week if the brand is scanned weekly). Sooner than that, it uses one on-demand scan
+if the brand's prompts or market changed since the last one. With nothing changed
+it is refused for 12 hours (code `cadence_scan_done`) and uses nothing: report the
+saved audit instead of retrying. After those 12 hours it is free, except
+on a plan that scans weekly, where a repeat on a later day uses one on-demand scan.
+An untracked domain also uses one.
+
+The response carries no measurement date and does not say whether the scan used
+the allowance. Never invent those fields. A finished scan is saved, so take its
+date and scan ID from the new `list_audits` entry; if there is none, state that
+the run could not be confirmed. A repeat on the same UTC day reuses the engine
+answers saved that day, so do not present it as a second measurement. Use account
+usage only when returned and avoid attributing concurrent usage changes to this
+scan. Do not automatically repeat a scan to resolve an uncertain result.
 
 ## Relevant tools
 

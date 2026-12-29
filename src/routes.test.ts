@@ -66,7 +66,7 @@ function mcpCalls(verb: "get" | "post" | "put" | "patch"): string[] {
   // Plain string paths: api.get("/api/x")
   for (const m of tools.matchAll(new RegExp(`api\\.${verb}\\(\\s*"([^"]+)"`, "g"))) out.push(m[1]);
   // Template paths: api.get(`/api/scan/${...}`) → /api/scan/X
-  for (const m of tools.matchAll(new RegExp("api\\\\." + verb + "\\(\\s*`([^`]+)`", "g"))) {
+  for (const m of tools.matchAll(new RegExp("api\\." + verb + "\\(\\s*`([^`]+)`", "g"))) {
     out.push(m[1].replace(/\$\{[^}]*\}/g, "X"));
   }
   return [...new Set(out)];

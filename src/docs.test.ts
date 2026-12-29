@@ -2,7 +2,7 @@
 // counts. Nothing checked them, and both tables fell ten tools behind.
 // Run: cd mcp && npx tsx src/docs.test.ts
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { TOOLS } from "./tools.js";
 
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -60,6 +60,44 @@ test("the shared block keeps both install paths, the docs link and each client's
   for (const client of ["claude.ai", "Claude Desktop", "Claude Code", "ChatGPT", "Cursor", "VS Code"]) {
     assert.match(block, new RegExp(`^### ${client.replace(".", "\\.")}`, "m"), `no setup section for ${client}`);
   }
+});
+
+// cituna.com/developers/mcp lists every tool and input from this file, so app reviewers
+// read what the server really serves. Update it with: npm run docs:tools
+console.log("\nWebsite tool reference");
+
+const REFERENCE = new URL("../../frontend/lib/mcpToolReference.json", import.meta.url);
+
+/** House style for public copy: no em dashes, ranges in words. */
+const plain = (text: unknown) =>
+  String(text ?? "").replace(/\s+\u2014\s+/g, ", ").replace(/(\d)\u2013(\d)/g, "$1 to $2").trim();
+
+const typeOf = (schema: any): string => (schema.type === "array" ? `list of ${typeOf(schema.items ?? {})}s` : String(schema.type ?? "value"));
+
+const reference = TOOLS.map((t) => {
+  const { properties = {}, required = [] } = t.inputSchema as any;
+  return {
+    name: t.name,
+    title: t.annotations.title,
+    access: t.annotations.readOnlyHint ? "read" : "write",
+    destructive: t.annotations.destructiveHint,
+    idempotent: t.annotations.idempotentHint,
+    inputs: Object.entries<any>(properties).map(([name, schema]) => ({
+      name,
+      type: typeOf(schema),
+      required: required.includes(name),
+      ...(schema.enum || schema.items?.enum ? { values: schema.enum ?? schema.items.enum } : {}),
+      description: plain(schema.description),
+    })),
+  };
+});
+const referenceText = `${JSON.stringify(reference, null, 2)}\n`;
+
+if (process.argv.includes("--write")) writeFileSync(REFERENCE, referenceText);
+
+test("frontend/lib/mcpToolReference.json matches the tools this server serves", () => {
+  assert.ok(existsSync(REFERENCE), "missing: run npm run docs:tools");
+  assert.equal(readFileSync(REFERENCE, "utf8").replace(/\r\n/g, "\n"), referenceText, "out of date: run npm run docs:tools");
 });
 
 console.log(`\n${passed} passed`);

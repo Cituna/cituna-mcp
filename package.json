@@ -1,8 +1,8 @@
 {
   "name": "cituna-mcp",
   "mcpName": "com.cituna/cituna-mcp",
-  "version": "1.10.2",
-  "description": "AI visibility MCP server: track how ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode mention and cite your brand every day, next to your Google Search Console data. Hosted with OAuth, or local over stdio.",
+  "version": "1.11.0",
+  "description": "AI visibility MCP server: track how ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode mention and cite your brand, next to your Google Search Console data. Hosted with OAuth, or local over stdio.",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -55,7 +55,8 @@
     "start:http": "node dist/http.js",
     "dev": "tsx src/index.ts",
     "dev:http": "tsx src/http.ts",
-    "test": "tsx src/client.test.ts && tsx src/analysis.test.ts && tsx src/zeroClick.test.ts && tsx src/routes.test.ts && tsx src/outreach.test.ts && tsx src/sourcesSearch.test.ts && tsx src/contentQueue.test.ts && tsx src/queueArticle.test.ts && tsx src/articles.test.ts && tsx src/docs.test.ts && tsx src/version.test.ts && tsx src/auditEngines.test.ts && tsx src/auditChecks.test.ts && tsx src/security.test.ts",
+    "test": "tsx src/client.test.ts && tsx src/analysis.test.ts && tsx src/zeroClick.test.ts && tsx src/routes.test.ts && tsx src/outreach.test.ts && tsx src/sourcesSearch.test.ts && tsx src/contentQueue.test.ts && tsx src/queueArticle.test.ts && tsx src/articles.test.ts && tsx src/docs.test.ts && tsx src/version.test.ts && tsx src/auditEngines.test.ts && tsx src/auditChecks.test.ts && tsx src/security.test.ts && tsx src/keywordsAndRivals.test.ts",
+    "docs:tools": "tsx src/docs.test.ts --write",
     "test:transports": "tsx src/transports.test.ts",
     "test:annotations": "tsx src/annotations.test.ts",
     "prepublishOnly": "npm run build",

@@ -8,9 +8,9 @@
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-com.cituna%2Fcituna--mcp-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cituna)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/cituna/cituna-mcp/blob/main/LICENSE)
 
-**Cituna MCP is the official MCP server for [Cituna](https://cituna.com), the AI visibility tool: your AI agent reads how seven AI engines answer, mention and cite your brand every day, next to your Google Search Console data, and acts on it with 31 tools.**
+**Cituna MCP is the official MCP server for [Cituna](https://cituna.com), the AI visibility tool: your AI agent reads how seven AI engines answer, mention and cite your brand, next to your Google Search Console data, and acts on it with 31 tools.**
 
-The seven engines are ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode, and every tracked prompt is asked on all of them daily (on Lite, every one but Claude and Grok). Connect the server to Claude, ChatGPT, Cursor, VS Code or any other MCP client and you can ask which buyer questions you are losing, what each engine actually answered, which pages it read, and what to fix first, then have the agent fix it.
+The seven engines are ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode, and every tracked prompt is asked on all of them. On Starter and Pro five are asked daily and Claude and Grok weekly; the agency plans check each client weekly. Connect the server to Claude, ChatGPT, Cursor, VS Code or any other MCP client and you can ask which buyer questions you are losing, what each engine actually answered, which pages it read, and what to fix first, then have the agent fix it.
 
 It is hosted, speaks Streamable HTTP, and signs you in with OAuth in your browser. One URL, nothing to install:
 
@@ -30,11 +30,11 @@ Product page and full docs: **[cituna.com/mcp](https://cituna.com/mcp)**.
 |---|---|
 | Hosted URL | `https://mcp.cituna.com/mcp` (Streamable HTTP, OAuth 2.1 or API key) |
 | Local package | `npx -y cituna-mcp` on npm (stdio, API key, Node 20+) |
-| Engines | ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode, checked daily |
+| Engines | ChatGPT, Perplexity, Gemini, Google AI Overviews and Google AI Mode, checked daily, and Claude and Grok, checked weekly (agency plans check all seven weekly) |
 | Also joins | Google Search Console (read-only), AutoSEO articles, your fix queue |
 | Tools | 31 in all: 22 read tools and 9 write tools |
 | Built-in workflows | 5 MCP prompts (diagnosis, AEO gap, competitor teardown, weekly review, fix ranking) |
-| Plans | Read and write tools on every paid plan, from Lite ($19.99/mo), and on the 7-day free trial, no card needed (no Search Console there). `list_keywords` needs Pro ($119/mo) or Max ($399/mo) |
+| Plans | Read and write tools on every paid plan, from Starter ($49/mo), and on the 7-day free trial, no card needed (no Search Console there). `list_keywords` needs Pro ($119/mo), Agency ($149/mo) or Agency Plus ($399/mo) |
 | Registry name | `com.cituna/cituna-mcp` on the official MCP Registry |
 | Works in | claude.ai, Claude Desktop, Claude Code, ChatGPT, Cursor, VS Code, Windsurf, Codex CLI and any MCP client |
 | License | MIT for this server; Cituna itself is a paid service |
@@ -66,7 +66,7 @@ Most AI visibility tools hand you a dashboard and leave the thinking to you. Cit
 - **Join AI answers with Google.** Search Console totals, any Search Analytics query, and six ready-made analyses: queries just off page one, pages seen and not clicked, demand by intent, pages never shown, your own pages competing, and searches worded like AI prompts (`gsc_*`).
 - **Work the fix queue.** Every gap from your latest audit with its impact, effort and the concrete fix, and its status as you go (`list_gaps`, `set_gap_status`).
 - **Plan and ship content.** Keywords with real demand and nothing written for them, the AutoSEO queue and every article it wrote, then queue, edit, refresh or skip from the chat (`list_keywords`, `queue_article`, `update_article`, `enrich_article`).
-- **Change what is measured.** Add, disable or rewrite the buyer questions the seven engines are asked every day, with a before-and-after diff (`set_prompts`).
+- **Change what is measured.** Add, disable or rewrite the buyer questions the seven engines are asked, with a before-and-after diff (`set_prompts`).
 - **Run a fresh scan** when you have shipped a fix and want to look now (`run_scan`).
 - **Keep an outreach list.** Mark a cited source as planned, pitched, placed or declined, so the list survives between sessions (`set_outreach_status`).
 
@@ -102,11 +102,11 @@ Once connected, ask in plain English. The server tells your agent which tools an
 > - "Which keywords have demand and no page behind them? Queue the top three." *(Pro)*
 > - "Which AutoSEO articles are due a refresh? Refresh them."
 > - "Add the three questions we lost this week to our tracked prompts, and disable the ones nobody searches."
-> - "Run a fresh scan for acme.com and summarise the top 3 gaps." *(uses one scan)*
+> - "Run a fresh scan for acme.com and summarise the top 3 gaps." *(can use one on-demand scan)*
 
 ## Quick start
 
-**You need** a Cituna account on any paid plan (Lite or higher), with at least one tracked brand. The 7-day free trial (no card) includes MCP access too, reads and writes, except the Search Console tools, `list_keywords` and `enrich_article`. A trial that ends without a plan pauses the MCP: every call says so until a plan starts. A brand-new workspace has nothing to read yet, so add your brand in the app first ([cituna.com](https://cituna.com)).
+**You need** a Cituna account on any paid plan, with at least one tracked brand. The 7-day free trial (no card) includes MCP access too, reads and writes, except the Search Console tools, `list_keywords` and `enrich_article`. A trial that ends without a plan pauses the MCP: every call says so until a plan starts. A brand-new workspace has nothing to read yet, so add your brand in the app first ([cituna.com](https://cituna.com)).
 
 There are two ways to connect, and both expose exactly the same tools:
 
@@ -339,90 +339,90 @@ Keys do not expire on their own, are not your password, and can be revoked in th
 
 ## Tools
 
-31 tools: 22 read tools and 9 write tools. Every tool works on every paid plan, from **Lite**, with one exception, `list_keywords`, which reads the keyword dataset that is part of **Pro**. The 7-day trial gets the same tools except the Search Console tools, `list_keywords` and `enrich_article`. A connection approved without **Also allow changes** cannot call the nine write tools on any plan. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so a client can auto-approve reads and ask before a write; `set_prompts`, `update_article` and `enrich_article` are marked destructive because they can delete or overwrite.
+31 tools: 22 read tools and 9 write tools. Every tool works on every paid plan, with one exception, `list_keywords`, which reads the keyword and rank data that comes with **Pro**, **Agency** and **Agency Plus**. The 7-day trial gets the same tools except the Search Console tools, `list_keywords` and `enrich_article`. A connection approved without **Also allow changes** cannot call the nine write tools on any plan. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`), so a client can auto-approve reads and ask before a write; `set_prompts`, `update_article` and `enrich_article` are marked destructive because they can delete or overwrite.
 
 ### Start here
 
 | Tool | Plan | Inputs | What it does |
 |---|---|---|---|
-| `whoami` | Lite | none | The signed-in account (email, workspace, role), backend URL, plan, and every usage meter: per-tool used and limit, brand and prompt-pool counts. Call it first. Search Console state is `gsc_status`'s job. |
-| `list_brands` | Lite | none | The brands and domains your workspace tracks, which are the inputs for every other tool. |
-| `gsc_status` | Lite | none | Whether Google Search Console is connected, the Google accounts connected (a workspace can connect several) and the verified properties each one can read. |
+| `whoami` | Every plan | none | The signed-in account (email, workspace, role), backend URL, plan, and every usage meter: per-tool used and limit, brand and prompt-pool counts. Call it first. Search Console state is `gsc_status`'s job. |
+| `list_brands` | Every plan | none | The brands and domains your workspace tracks, which are the inputs for every other tool. |
+| `gsc_status` | Every plan | none | Whether Google Search Console is connected, the Google accounts connected (a workspace can connect several) and the verified properties each one can read. |
 
 ### Daily AI visibility tracking
 
 | Tool | Plan | Inputs | What it does |
 |---|---|---|---|
-| `get_visibility` | Lite | `brand` | The latest daily grid for a brand: for every tracked prompt and each of the seven engines (on Lite, Claude and Grok read `notrun`), cited or not, position, the engine mode that ran, and the cell status, plus the current visibility score and the UTC day it was measured. An `unavailable` cell is an engine that gave no answer this time, not a miss, and it is checked again automatically. |
-| `get_engine_answers` | Lite | `brand`, `prompt`, `engine` (optional) | The receipts: the answer text each engine gave for one prompt on the latest day (up to about 4,000 characters, with a `truncated` flag), the brands it cited, the source URLs and your position. |
-| `set_prompts` | Lite, write | `brand`, then `add`, `remove`, `enable`, `disable` or `replace` | Edit the buyer questions the seven engines are asked every day, with a before-and-after diff. `remove` and `replace` delete a prompt's place in the grid and its history, so `disable` is the reversible way to stop spending on one. |
+| `get_visibility` | Every plan | `brand` | The latest daily grid for a brand: for every tracked prompt and each of the seven engines (on Lite, Claude and Grok read `notrun`), cited or not, position, the engine mode that ran, the cell status, and `answered_on` when an answer is older than the grid's day (Claude and Grok are asked weekly on most plans), plus the current visibility score and the UTC day it was measured. An `unavailable` cell is an engine that gave no answer this time, not a miss, and it is checked again automatically. |
+| `get_engine_answers` | Every plan | `brand`, `prompt`, `engine` (optional) | The receipts: the answer text each engine gave for one prompt on the latest day (up to about 4,000 characters, with a `truncated` flag), the brands it cited, the source URLs and your position. |
+| `set_prompts` | Every plan, write | `brand`, then `add`, `remove`, `enable`, `disable` or `replace` | Edit the buyer questions the seven engines are asked, with a before-and-after diff. `remove` and `replace` delete a prompt's place in the grid and its history, so `disable` is the reversible way to stop spending on one. |
 
 ### Audits and the fix queue
 
 | Tool | Plan | Inputs | What it does |
 |---|---|---|---|
-| `list_audits` | Lite | `domain` (optional) | Recent audits, newest first: scan id, domain, date, AI-citation score, SEO, GEO and authority scores, open-gap count and `scoring_epoch`. Compare scores only within one epoch; across epochs, compare citation counts. |
-| `get_audit` | Lite | `scanId` | One audit in full: overall and per-engine scores, the query by engine citation matrix with every cell `cited`, `not_cited` or `not_run` (an engine that sat a query out is not a miss), competitors cited, top gaps, and the SEO and GEO checks counted by their verdict across every page the audit read (the same count as the app's "N to fix"), with the checks to fix (pages examined and passing where graded page by page), the cross-page advisories and how many pages the audit read. |
-| `run_scan` | Lite, write | `url`, `competitors` (optional) | Run a new audit and return the finished result in about a minute. Uses one scan from the monthly allowance, and a new domain becomes a tracked brand. Reading an existing audit with `get_audit` is free. |
-| `list_gaps` | Lite | `domain` or `scanId` | The fix queue: each gap's `gapKey`, status (todo, doing, done), title, category, impact, effort and the concrete fix. |
-| `set_gap_status` | Lite, write | `domain`, `gapKey`, `status` | Move one gap to todo, doing or done. |
+| `list_audits` | Every plan | `domain` (optional) | Recent audits, newest first, up to 30 (of one brand with `domain`, otherwise across all of them): scan id, domain, date, AI-citation score, SEO, GEO and authority scores, open-gap count and `scoring_epoch`. Compare scores only within one epoch; across epochs, compare citation counts. |
+| `get_audit` | Every plan | `scanId` | One audit in full: overall and per-engine scores, the query by engine citation matrix with every cell `cited`, `not_cited` or `not_run` (an engine that sat a query out is not a miss), competitors cited, top gaps, and the SEO and GEO checks counted by their verdict across every page the audit read (the same count as the app's "N to fix"), with the checks to fix (pages examined and passing where graded page by page), the cross-page advisories and how many pages the audit read. |
+| `run_scan` | Every plan, write | `url`, `competitors` (optional) | Run a new audit and return the finished result, usually in a few minutes. Running a tracked brand's scheduled scan early is free; a new domain, or prompts changed since the last scan, uses one on-demand scan ([the full rule](#plans-and-access)). Reading an existing audit with `get_audit` is free. |
+| `list_gaps` | Every plan | `domain` or `scanId` | The fix queue: each gap's `gapKey`, status (todo, doing, done), title, category, impact, effort and the concrete fix. |
+| `set_gap_status` | Every plan, write | `domain`, `gapKey`, `status` | Move one gap to todo, doing or done. |
 
 ### Citation sources and competitors
 
 | Tool | Plan | Inputs | What it does |
 |---|---|---|---|
-| `list_citation_sources` | Lite | `domain`, then optional `search`, `engine`, `range`, `gapsOnly` | The third-party pages the engines cite for your prompts, rolled up by host: how often each is cited, the rivals it names, which prompts it answers, and `youOnThisSite`, read by opening the page (absent, mentioned, linked, unreachable or unknown). Also up to 50 pages of yours the engines already cite, and the sites each engine leans on most. Pass `search` to look up one brand, host or URL. |
-| `set_outreach_status` | Lite, write | `domain`, `host`, `status` | Record where outreach to one source host stands: planned, pitched, placed or declined (`none` clears it). It comes back on every `list_citation_sources` call. |
-| `competitor_discovery` | Lite | `domain`, then optional `days`, `minEvidence` | Rivals you are not tracking yet: brands the engines named while answering your prompts, and vendor names people searched before reaching you, ranked by evidence. |
+| `list_citation_sources` | Every plan | `domain`, then optional `search`, `engine`, `range`, `gapsOnly` | The third-party pages the engines cite for your prompts, rolled up by host: how often each is cited, the rivals it names, which prompts it answers, and `youOnThisSite`, read by opening the page (absent, mentioned, linked, unreachable or unknown). Also up to 50 pages of yours the engines already cite, and the sites each engine leans on most. Pass `search` to look up one brand, host or URL. |
+| `set_outreach_status` | Every plan, write | `domain`, `host`, `status` | Record where outreach to one source host stands: planned, pitched, placed or declined (`none` clears it). It comes back on every `list_citation_sources` call. |
+| `competitor_discovery` | Every plan | `domain`, then optional `days`, `minEvidence` | Rivals you are not tracking yet: brands the engines named while answering your prompts, and vendor names people searched before reaching you, ranked by evidence. |
 
 ### Google Search Console
 
 | Tool | Plan | Inputs | What it does |
 |---|---|---|---|
-| `gsc_overview` | Lite | `domain`, `days` | Clicks, impressions, CTR and average position over the last N days, with top queries and pages, country and device splits, and a daily series. |
-| `gsc_query` | Lite | `domain` or `siteUrl`, `dimensions`, `days` or `startDate` and `endDate`, `filters`, `rowLimit` | Any Search Analytics query: by query, page, country, device, search appearance or date, with filters, search type and paging. |
-| `gsc_striking_distance` | Lite | `domain`, then optional `minPosition`, `maxPosition`, `minImpressions` | Queries just off page one (positions 11 to 60 by default), ordered by how much a realistic move would unlock, each with the page that ranks. |
-| `gsc_zero_click_pages` | Lite | `domain`, then optional `minImpressions`, `maxClicks` | Pages Google shows and nobody clicks, split by cause (branded, snippet, page two or ranking), because each cause needs a different fix. |
-| `gsc_query_mix` | Lite | `domain`, then optional `competitors` | The demand a domain earns, grouped by intent (brand, competitor alternative, persona, commercial, tool, how-to, category), with impressions, clicks and position per group. |
-| `gsc_coverage_gap` | Lite | `domain`, `days` | Sitemap pages Google has never shown anyone, grouped by URL prefix, so a dead section stands out. Fetches the sitemap from the site itself. |
-| `gsc_cannibalisation` | Lite | `domain`, then optional `minImpressions` | Queries where two or more of your own pages compete, with each page's position and impressions and the one Google favours. |
-| `gsc_ai_searches` | Lite | `domain`, `days` | Searches worded like AI prompts (follow-ups, chat replies, instructions, pasted text), as a floor on AI use. Search Console has no AI Overviews or AI Mode filter, so these are not Google's AI numbers. |
+| `gsc_overview` | Every plan | `domain`, `days` | Clicks, impressions, CTR and average position over the last N days, with top queries and pages, country and device splits, and a daily series. |
+| `gsc_query` | Every plan | `domain` or `siteUrl`, `dimensions`, `days` or `startDate` and `endDate`, `filters`, `scope`, `rowLimit` | Any Search Analytics query: by query, page, country, device, search appearance or date, with filters, search type and paging. Set `scope` to `generativeAi` for Google's own AI Overviews and AI Mode clicks, impressions and CTR, by page, country, device or date (no searches, no position). |
+| `gsc_striking_distance` | Every plan | `domain`, then optional `minPosition`, `maxPosition`, `minImpressions` | Queries just off page one (positions 11 to 60 by default), ordered by how much a realistic move would unlock, each with the page that ranks. |
+| `gsc_zero_click_pages` | Every plan | `domain`, then optional `minImpressions`, `maxClicks` | Pages Google shows and nobody clicks, split by cause (branded, snippet, page two or ranking), because each cause needs a different fix. |
+| `gsc_query_mix` | Every plan | `domain`, then optional `competitors` | The demand a domain earns, grouped by intent (brand, competitor alternative, persona, commercial, tool, how-to, category), with impressions, clicks and position per group. |
+| `gsc_coverage_gap` | Every plan | `domain`, `days` | Sitemap pages Google has never shown anyone, grouped by URL prefix, so a dead section stands out. Fetches the sitemap from the site itself. |
+| `gsc_cannibalisation` | Every plan | `domain`, then optional `minImpressions` | Queries where two or more of your own pages compete, with each page's position and impressions and the one Google favours. |
+| `gsc_ai_searches` | Every plan | `domain`, `days` | Searches worded like AI prompts (follow-ups, chat replies, instructions, pasted text), as a floor on AI use. Google's own AI numbers name no searches: get those from `gsc_query` with `scope`. |
 
 ### Keywords and AutoSEO articles
 
 | Tool | Plan | Inputs | What it does |
 |---|---|---|---|
-| `list_keywords` | Pro, read | `domain`, then optional `stage`, `includeSearchConsole` | Every tracked keyword with its Google position, monthly volume, competition and the stage of the page behind it. `stage: "none"` is the shortlist: demand with nothing written for it yet. Positions come from the rank checker (top 20) and Search Console (28-day average). |
-| `list_content_queue` | Lite | `domain`, then optional `status`, `before` | What AutoSEO has in flight: topics waiting to be written and articles generated or published, with the keyword or prompt behind each, so nothing is queued twice. |
-| `list_articles` | Lite | `domain`, then optional `status`, `before` | One row per AutoSEO article, newest first: id, title, live URL, status, keyword, when it was published, last sent to the site, edited and refreshed, its own Search Console numbers, and whether a refresh is due (`enrich.eligible`). No article text. |
-| `get_article` | Lite | `id` | One article's stored text (title, meta title and description, dek, sections, FAQs, tags), what the publishing checks flagged, and the last refresh's before and after. |
-| `queue_article` | Lite, write | `domain`, `keyword`, then optional `impressions`, `position` | Queue a keyword so AutoSEO drafts it on the next run. Nothing is queued when the keyword already has a topic or article, the site already has a page for it (the result names that page), or the queue is full; `reason` says which. |
-| `mark_article_published` | Lite, write | `domain`, `keyword`, `url` | Tell Cituna a page for a keyword is live, one you wrote yourself or published from your own CMS. Without it Cituna keeps the keyword as unwritten and offers to write a competing page. |
-| `update_article` | Lite, write | `id`, then any of `title`, `metaTitle`, `metaDescription`, `dek`, `sections`, `faqs`, `tags` | Overwrite fields of an article's stored text. A page already on the site changes when the article is sent again from the Cituna app. |
-| `enrich_article` | Lite, write | `id` | Refresh a live article's SEO title, meta description and up to two FAQ answers from its own Search Console queries, on the site it was published to, and return the before and after. Only for an article `list_articles` shows as due; uses one generation from the monthly allowance. |
-| `skip_queued_topics` | Lite, write | `ids` | Take up to 50 topics out of the AutoSEO queue so they are never written. Queueing the same text again brings one back. |
+| `list_keywords` | Pro, Agency, Agency Plus | `domain`, then optional `stage`, `includeSearchConsole`, `limit` | The searches your site gets impressions for in Search Console, plus any keyword with a stored rank check or volume, each with the stage of the article behind it. `stage: "none"` is the shortlist: demand with nothing written for it yet. Positions come from Search Console (28-day average) and the rank checker (top 20). |
+| `list_content_queue` | Every plan | `domain`, then optional `status`, `before` | What AutoSEO has in flight: topics waiting to be written and articles generated or published, with the keyword or prompt behind each, so nothing is queued twice. |
+| `list_articles` | Every plan | `domain`, then optional `status`, `before` | One row per AutoSEO article, newest first: id, title, live URL, status, keyword, when it was published, last sent to the site, edited and refreshed, its own Search Console numbers, and whether a refresh is due (`enrich.eligible`). No article text. |
+| `get_article` | Every plan | `id` | One article's stored text (title, meta title and description, dek, sections, FAQs, tags), what the publishing checks flagged, and the last refresh's before and after. |
+| `queue_article` | Every plan, write | `domain`, `keyword`, then optional `impressions`, `position` | Queue a keyword so AutoSEO drafts it on the next run. Nothing is queued when the keyword already has a topic or article, the site already has a page for it (the result names that page), or the queue is full; `reason` says which. |
+| `mark_article_published` | Every plan, write | `domain`, `keyword`, `url` | Tell Cituna a page for a keyword is live, one you wrote yourself or published from your own CMS. Without it Cituna keeps the keyword as unwritten and offers to write a competing page. |
+| `update_article` | Every plan, write | `id`, then any of `title`, `metaTitle`, `metaDescription`, `dek`, `sections`, `faqs`, `tags` | Overwrite fields of an article's stored text. A page already on the site changes when the article is sent again from the Cituna app. |
+| `enrich_article` | Every plan, write | `id` | Refresh a live article's SEO title, meta description and up to two FAQ answers from its own Search Console queries, on the site it was published to, and return the before and after. Only for an article `list_articles` shows as due; uses one generation from the monthly allowance. |
+| `skip_queued_topics` | Every plan, write | `ids` | Take up to 50 topics out of the AutoSEO queue so they are never written. Queueing the same text again brings one back. |
 
 ## Plans and access
 
 The MCP server comes with every paid Cituna plan, with reads and writes on all of them. There is no separate add-on. The 7-day free trial gets it too, no card needed, with every tool except the Search Console tools, `list_keywords` and `enrich_article`. A trial that ends without a plan is paused: every call says so until a plan starts.
 
-| | Lite ($19.99/mo) | Starter ($49/mo) | Pro ($119/mo) | Max ($399/mo) |
+| | Starter ($49/mo) | Pro ($119/mo) | Agency ($149/mo) | Agency Plus ($399/mo) |
 |---|---|---|---|---|
 | MCP access | Read and write | Read and write | Read and write | Read and write |
-| Read tools (22) | 21: every read except `list_keywords` | 21: every read except `list_keywords` | All 22 | All 22 |
+| Read tools (22) | 21: every read except `list_keywords` | All 22 | All 22 | All 22 |
 | Write tools (9) | All 9 | All 9 | All 9 | All 9 |
-| MCP calls a month | 2,000 | 5,000 | 10,000 | 30,000 |
-| Engines checked daily | Five (no Claude or Grok) | All seven | All seven | All seven |
-| Prompts checked daily | 10 | 10 | 30 | 90 |
-| Brands tracked | 1 | 1 | 3 | 10 |
-| Re-scans a month (`run_scan` uses one) | 5 | 10 | 15 | 20 |
+| MCP calls a month | 5,000 | 10,000 | 10,000 | 30,000 |
+| Engines | All seven: five daily, Claude and Grok weekly | All seven: five daily, Claude and Grok weekly | All seven, weekly | All seven, weekly |
+| Prompts tracked | 10 | 30 | 60 | 150 |
+| Brands tracked | 1 | 3 | 25 | 100 |
+| On-demand scans a month (`run_scan` can use one) | 10 | 15 | 20 | 40 |
 
 How the gates behave:
 
-- **Every plan can write.** The nine write tools work on every plan and the 7-day trial (`enrich_article` needs a paid plan). Each write draws on your plan's own allowances: re-scans, articles and the prompt pool.
+- **Every plan can write.** The nine write tools work on every plan and the 7-day trial (`enrich_article` needs a paid plan). Each write draws on your plan's own allowances: on-demand scans, articles and the prompt pool.
 - **Writes need the scope.** If you untick **Also allow changes** on the consent screen, the connection is read-only on any plan. To add writes later, disconnect it under **Integrations** and connect again with the box ticked.
 - **The monthly MCP-call allowance** counts every call. A used-up allowance comes back as a plan-limit message (HTTP 402); upgrade or wait for the period to reset. HTTP 429 is a separate burst limit: wait the seconds it names and retry.
-- **`run_scan` spends a scan** from the monthly allowance, and scanning a domain you do not track adds it as a brand against your plan's brand cap. Everything else reads data Cituna already collected.
+- **`run_scan` can use one on-demand scan** from the monthly allowance. Running a tracked brand's scheduled scan early is free: its first scan, or when the last one is at least a day old (a week if the brand is scanned weekly). Sooner than that, it uses one if the brand's prompts or market changed since the last scan. With nothing changed it is refused for 12 hours (`cadence_scan_done`) and uses nothing; after that it is free, except on Agency and Agency Plus, where a repeat on a later day of the week uses one. A domain you do not track uses one too, and becomes a tracked brand if your plan has a brand slot left. Everything else reads data Cituna already collected.
 - **`enrich_article` uses one generation** from the monthly allowance and changes a live page on your site.
 
 A custom [Enterprise](https://cituna.com/enterprise) plan lifts the limits further, with invoiced billing. Full limits per plan: [cituna.com/pricing](https://cituna.com/pricing).
@@ -560,10 +560,11 @@ Endpoints on the remote server:
 | `No API key configured` (npm package) | No credential set. Generate a key (Integrations → Claude / MCP access) and set `CITUNA_API_KEY`. |
 | `API key invalid, revoked, or the account no longer has access` | Keys never expire on their own: the key was revoked or mistyped, or the account lost access. Mint a new key. If the key is current, check `CITUNA_API_URL` has no trailing path and is not an origin that redirects: a cross-origin redirect strips the `Authorization` header. |
 | `This connection to Cituna was approved read-only` (HTTP 403) | The connection was approved without **Also allow changes**. Disconnect it under Integrations and connect again with the box ticked. |
-| `not included in the free trial` | The Search Console tools and `enrich_article` need a paid plan, from Lite. Pick one at [cituna.com/pricing](https://cituna.com/pricing). |
+| `not included in the free trial` | The Search Console tools and `enrich_article` need a paid plan. Pick one at [cituna.com/pricing](https://cituna.com/pricing). |
 | `free trial has ended`, `plan was cancelled` or `no active plan` | An ended trial or plan has no MCP access. Pick a plan at [cituna.com/pricing](https://cituna.com/pricing). |
 | `{ "configured": false, ... }` from a `gsc_*` tool | Search Console is not connected, or no connected account holds a property for that domain. Follow the message, then check `gsc_status`. |
-| `Rate limited (HTTP 429)` | The burst ceiling, not your monthly allowance. Wait the seconds it names and retry. A used-up monthly allowance is a plan-limit message (HTTP 402). |
+| `Rate limited (HTTP 429)` | The burst ceiling, not your monthly allowance. Wait the seconds it names and retry. A used-up monthly call allowance is a plan-limit message (HTTP 402). |
+| `Scan refused` from `run_scan` | Not a rate limit, and nothing was used. `cadence_scan_done`: the brand was scanned in the last 12 hours and its prompts and market are the same, so read the saved audit or wait for the next scheduled scan. `ondemand_exhausted`: this month's on-demand scans are used up. |
 | `invalid_target` during sign-in | The client asked for a token for a server that is not Cituna's. Self-hosting on your own domain: add its origin to `OAUTH_ALLOWED_RESOURCES` on the API. |
 | `A connected app can only use Cituna's MCP tools` (HTTP 403) | Keys, password, billing and team changes need you signed in to the app in your browser. |
 | Tools do not appear (npm package) | Check Node is 20 or later, and on Windows run `npx` through `cmd /c`. From source, run `npm run build` and use the absolute path to `dist/index.js`. Then check the client's MCP logs. |
@@ -575,7 +576,7 @@ Endpoints on the remote server:
 A Model Context Protocol server that connects your Cituna workspace to an AI agent. It reads your daily AI visibility tracking, the engine answers behind it, the pages engines cite, your audits, fix queue, keywords, AutoSEO articles and live Search Console data, and on every plan it can act: run a scan, change the prompts you track, move a fix along, queue, edit or refresh an article, and log outreach.
 
 **Which AI engines does it cover?**
-Seven, all checked daily: ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode. Lite checks five of them, without Claude and Grok. Google AI Overviews and Google AI Mode are tracked separately because they give different answers to the same query. Microsoft Copilot is not tracked.
+Seven: ChatGPT, Perplexity, Gemini, Claude, Grok, Google AI Overviews and Google AI Mode. On Starter and Pro five are checked daily and Claude and Grok weekly; the agency plans check all seven weekly. Accounts still on Lite, a plan no longer sold, have the five without Claude and Grok. Google AI Overviews and Google AI Mode are tracked separately because they give different answers to the same query. Microsoft Copilot is not tracked.
 
 **Does it work with ChatGPT?**
 Yes. Add a custom MCP server with the hosted URL and choose OAuth (steps [above](#chatgpt)). OpenAI documents custom servers for ChatGPT Business, Enterprise and Edu, on the web. Its pricing page also shows a Developer mode (beta) for Plus and Pro.
@@ -584,7 +585,7 @@ Yes. Add a custom MCP server with the hosted URL and choose OAuth (steps [above]
 No. The hosted connector is a URL and a browser sign-in. Node 20 or later is only needed for the optional npm package.
 
 **Is there a free plan?**
-No free plan. The server comes with every paid plan from Lite ($19.99/mo) and with the 7-day free trial (no card), with reads and writes on all of them. The trial leaves out the Search Console tools, `list_keywords` and `enrich_article`.
+No free plan. The server comes with every paid plan, from Starter ($49/mo), and with the 7-day free trial (no card), with reads and writes on all of them. The trial leaves out the Search Console tools, `list_keywords` and `enrich_article`.
 
 **Can the agent change my data?**
 Only if you ticked **Also allow changes** when you approved it, and only through the nine write tools listed above. That works on every plan, and each write draws on your plan's allowances. Clients that respect MCP annotations ask before each write, and ChatGPT always does.
@@ -593,7 +594,7 @@ Only if you ticked **Also allow changes** when you approved it, and only through
 The server never sees your Google credentials. Cituna holds a read-only Search Console grant server-side and queries Google for you; disconnecting in the app cuts off the MCP at once.
 
 **Is Cituna the only AI visibility tool with an MCP server?**
-No. Several AI visibility tools ship one, with different tools, plans and read or write access. Cituna's pairs daily tracking on seven engines with your Search Console data and AutoSEO writes, from $49. See the dated comparison at [cituna.com/learn/ai-visibility-tools-with-mcp-server](https://cituna.com/learn/ai-visibility-tools-with-mcp-server).
+No. Several AI visibility tools ship one, with different tools, plans and read or write access. Cituna's pairs tracking on seven engines with your Search Console data and AutoSEO writes, from $49. See the dated comparison at [cituna.com/learn/ai-visibility-tools-with-mcp-server](https://cituna.com/learn/ai-visibility-tools-with-mcp-server).
 
 **Is there a REST API too?**
 Yes. The same data is available over HTTPS with a bearer token for your own dashboards, agents and CI. See [cituna.com/developers](https://cituna.com/developers).

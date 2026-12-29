@@ -10,6 +10,8 @@ export function withoutSelling(text: string): string {
   return text
     .replace(/,? or sooner on a higher plan/gi, "")
     .replace(/, or upgrade,/gi, "")
+    // Not "remove a brand": a chat could act on it, and that deletes a customer's history.
+    .replace(/\bUpgrade or remove a brand to add another\./g, "Brands are managed in the Cituna app.")
     .replace(/\bUpgrade or ([a-z])/g, (_, c: string) => c.toUpperCase())
     .split(/(?<=[.!?])\s+/)
     .filter((sentence) => !SELLING.test(sentence))
@@ -19,7 +21,7 @@ export function withoutSelling(text: string): string {
 
 /** `planNames` are the plans that include the feature, already in customer words. */
 export function planRefusal(body: any, planNames: string): string {
-  if (body?.reason === "no_plan") return "This Cituna account has no active plan, so this is not available.";
+  if (body?.reason === "no_plan") return "This Cituna account has no active plan yet, so this is not available. Its setup is finished in the Cituna app.";
   const said = withoutSelling(plainMessage(body?.error, ""));
   if (said && said !== "Premium plan required") return said;
   return planNames

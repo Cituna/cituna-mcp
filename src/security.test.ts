@@ -5,6 +5,7 @@
 //
 // Run: cd mcp && npx tsx src/security.test.ts
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { CitunaClient } from "./client.js";
 import { INSTRUCTIONS, TOOLS, THIRD_PARTY_NOTE, createCitunaServer } from "./tools.js";
@@ -142,11 +143,11 @@ for (const [body, want] of [
   [{ error: "Your free trial has ended, so the MCP and API are paused. Resume for $49 a month at https://cituna.com/pricing and everything comes back. Nothing was deleted.", code: "trial_ended", reason: "trial_ended", upgrade: "/pricing", resume: { plan: "solo", name: "Starter", price: 49 } },
     "Your free trial has ended, so the MCP and API are paused. Nothing was deleted."],
   [{ error: "Your 7-day free trial has ended. Choose a plan to keep scanning, tracking and fixing across all 7 AI engines.", reason: "trial_ended" }, "Your 7-day free trial has ended."],
-  [{ error: "Start your 7-day free trial to scan, track and fix across all 7 AI engines. No card needed.", reason: "no_plan" }, "This Cituna account has no active plan, so this is not available."],
+  [{ error: "Start your 7-day free trial to scan, track and fix across all 7 AI engines. No card needed.", reason: "no_plan" }, "This Cituna account has no active plan yet, so this is not available. Its setup is finished in the Cituna app."],
   [{ error: "Your plan was cancelled, so this is paused. Pick a plan whenever you want it running again.", reason: "subscription_ended" }, "Your plan was cancelled, so this is paused."],
   [{ error: "We could not take payment for your plan, so your workspace is paused. Update your card to continue.", reason: "payment_failed" }, "We could not take payment for your plan, so your workspace is paused. Update your card to continue."],
   [{ error: "You've used this month's MCP call allowance on the Starter plan. Everything you track is still scanned daily.", code: "limit_reached" }, "You've used this month's MCP call allowance on the Starter plan. Everything you track is still scanned daily."],
-  [{ error: "You're tracking the maximum 1 brand on your plan. Upgrade or remove a brand to add another.", code: "limit_reached" }, "You're tracking the maximum 1 brand on your plan. Remove a brand to add another."],
+  [{ error: "You're tracking the maximum 1 brand on your plan. Upgrade or remove a brand to add another.", code: "limit_reached" }, "You're tracking the maximum 1 brand on your plan. Brands are managed in the Cituna app."],
   [{ error: "Your plan tracks 50 prompts across all brands and 40 are in use on your other brands (room for 10 here). Turn some off elsewhere, or upgrade, to track more.", code: "limit_reached" }, "Your plan tracks 50 prompts across all brands and 40 are in use on your other brands (room for 10 here). Turn some off elsewhere to track more."],
   [{ error: "Premium plan required", requires: ["agency", "studio", "studio_plus", "scale"], upgrade: "/pricing" }, "This account's plan does not include this. It is part of Pro, Agency, Agency Plus and Max."],
   [{ error: "Choose a plan to keep tracking and updating your outreach targets.", code: "trial_required" }, "This is not available on this account's current plan."],
@@ -159,6 +160,41 @@ for (const [body, want] of [
     assert.equal(r.text, want);
   });
 }
+
+// A scan the API turns down is a 429 with a code. Shown as "Rate limited" it invited a
+// retry that could only be refused again.
+const SCANNED = { code: "cadence_scan_done", lastScannedAt: "2026-12-23T07:12:40.000Z", hoursSince: 3.1, nextRunAt: "2026-12-24T07:12:40.000Z" };
+for (const [name, body, want] of [
+  ["scanned in the last 12 hours", { error: "Today's scan is already done. If something changed and you need a fresh reading today, that uses one on-demand scan.", ...SCANNED },
+    "Scan refused (cadence_scan_done), nothing was used: this brand was already scanned at 2026-12-23 07:12 UTC and its prompts and market have not changed since. A retry gets the same answer. The finished audit is in list_audits, and the next scheduled scan is 2026-12-24 07:12 UTC. A fresh reading sooner than that is started in the Cituna app and uses one on-demand scan."],
+  ["scanned recently, with no usable dates", { error: "Today's scan is already done.", code: "cadence_scan_done", lastScannedAt: null, nextRunAt: "soon" },
+    "Scan refused (cadence_scan_done), nothing was used: this brand was already scanned in the last 12 hours and its prompts and market have not changed since. A retry gets the same answer. The finished audit is in list_audits. A fresh reading sooner than that is started in the Cituna app and uses one on-demand scan."],
+  ["no on-demand scans left", { error: "You have used this month's on-demand scans. Brands you track are still scanned every day automatically.", code: "ondemand_exhausted", upgrade: "/pricing" },
+    "Scan refused (ondemand_exhausted), nothing was used: You have used this month's on-demand scans. Brands you track are still scanned every day automatically."],
+  ["none left, with a pack for sale", { error: "You have used this month's on-demand scans. Brands you track are still scanned every week automatically. You can add 25 more on-demand scans for $19/mo.", code: "ondemand_exhausted", addOn: "scans-pack", upgrade: "/settings/billing" },
+    "Scan refused (ondemand_exhausted), nothing was used: You have used this month's on-demand scans. Brands you track are still scanned every week automatically."],
+  ["none left on an Agency trial", { error: "You've used your free trial's 2 on-demand scans. Pick a plan to keep going. Your clients are still checked once a week.", code: "ondemand_exhausted", plan: "studio", reason: "trial", upgrade: "/pricing" },
+    "Scan refused (ondemand_exhausted), nothing was used: You've used your free trial's 2 on-demand scans. Your clients are still checked once a week."],
+] as const) {
+  await test(`a refused scan is not called a rate limit: ${name}`, async () => {
+    reply = { status: 429, body };
+    const r = await call("run_scan", { url: "acme.com" });
+    assert.equal(r.isError, true);
+    assert.equal(r.text, want);
+  });
+}
+
+await test("a real rate limit still says so, with the seconds to wait", async () => {
+  reply = { status: 429, body: { error: "Scans are starting too fast. Give it a moment and try again.", retryAfterSec: 11.2 } };
+  const r = await call("run_scan", { url: "acme.com" });
+  assert.equal(r.isError, true);
+  assert.equal(r.text, "Rate limited (HTTP 429): Scans are starting too fast. Give it a moment and try again. Retry in about 12s.");
+});
+
+await test("the scan refusal codes are the ones the API sends", () => {
+  const api = readFileSync(new URL("../../api/server.ts", import.meta.url), "utf8");
+  for (const code of ["cadence_scan_done", "ondemand_exhausted"]) assert.ok(api.includes(`code: "${code}"`), `${code} is gone from api/server.ts`);
+});
 
 await test("whoami reports the plan without what resuming costs", async () => {
   reply = { status: 200, body: { user: { email: "a@acme.com", workspaceId: "w1" }, plan: { plan: "free", displayName: "Starter", access: "trial", trialDaysLeft: 4, resume: { plan: "solo", name: "Starter", price: 49 }, trialEligible: false } } };
